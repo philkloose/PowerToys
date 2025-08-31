@@ -45,6 +45,8 @@ namespace FancyZonesEditor
 
         public int WrapPanelItemSize { get; set; } = DefaultWrapPanelItemSize;
 
+        private LayoutModel _originalModelBeforeEdit; // Track the original model before edit
+
         public MainWindow(bool spanZonesAcrossMonitors, Rect workArea)
         {
             InitializeComponent();
@@ -343,6 +345,8 @@ namespace FancyZonesEditor
             var dataContext = ((FrameworkElement)sender).DataContext;
             Select((LayoutModel)dataContext);
 
+            _originalModelBeforeEdit = _settings.SelectedModel.Clone();
+
             App.Overlay.StartEditing(_settings.SelectedModel);
 
             Keyboard.ClearFocus();
@@ -428,8 +432,24 @@ namespace FancyZonesEditor
         // EditLayout: Cancel changes
         private void EditLayoutDialog_SecondaryButtonClick(ContentDialog sender, ContentDialogButtonClickEventArgs args)
         {
+            // Restore the original model if editing was cancelled
+            if (_originalModelBeforeEdit != null)
+            {
+                // Replace the edited model with the original one
+                var index = MainWindowSettingsModel.CustomModels.IndexOf(_settings.SelectedModel);
+                if (index >= 0)
+                {
+                    MainWindowSettingsModel.CustomModels[index] = _originalModelBeforeEdit;
+                }
+
+                _settings.SetSelectedModel(_originalModelBeforeEdit);
+                App.Overlay.CurrentDataContext = _originalModelBeforeEdit;
+            }
+
             App.Overlay.EndEditing(_settings.SelectedModel);
             Select(_settings.AppliedModel);
+
+            _originalModelBeforeEdit = null;
         }
 
         // EditLayout: Save changes
